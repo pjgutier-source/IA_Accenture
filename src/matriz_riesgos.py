@@ -13,10 +13,7 @@ def categoria_riesgo(puntaje):
 
 
 def esta_en_el_limite(probabilidad, impacto):
-    """
-    Retorna True si una variación de +-1 en probabilidad o impacto
-    provoca que el puntaje cambie de categoría de riesgo.
-    """
+    """Retorna True si una variacion de +-1 cambia la categoria de riesgo."""
     cat_original = categoria_riesgo(puntaje_riesgo(probabilidad, impacto))
     deltas = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 

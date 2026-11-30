@@ -39,7 +39,7 @@ def diff_prompts(anterior, nueva):
     )
 
 
-# Prompts reales de tu proyecto (asistente de pruebas de perforación en terreno)
+# Prompts del proyecto (asistente de operaciones y pruebas de perforacion)
 prompt_v1 = (
     "Eres un asistente técnico de operaciones y planificación de perforación en terreno. "
     "Responde a las solicitudes de planificación usando las herramientas disponibles."
