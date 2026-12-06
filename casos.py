@@ -1,21 +1,21 @@
 LARGA = "a" * 600
 
 CASOS = [
-    {"id": "V-01", "descripcion": "consulta historica con cita FT_044",
+    {"id": "V-01", "descripcion": "CA-01/CA-03: consulta historica con cita FT_044",
      "metodo": "POST", "ruta": "/api/v1/chat",
      "json": {
          "message": "Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?",
          "session_id": "test-01",
      },
      "estado": 200, "contiene": "FT_044_CHL_E5.0-E5.1"},
-    {"id": "V-02", "descripcion": "consulta fuera del corpus: no inventa",
+    {"id": "V-02", "descripcion": "CA-04: consulta fuera del corpus, no inventa",
      "metodo": "POST", "ruta": "/api/v1/chat",
      "json": {
          "message": "Cual fue el desgaste del martillo ficticio Z99 en Marte?",
          "session_id": "test-01",
      },
      "estado": 200, "contiene": "no se encuentra registrado"},
-    {"id": "V-03", "descripcion": "preparacion de prueba comercial (WIs)",
+    {"id": "V-03", "descripcion": "CA-05: preparacion de prueba comercial (WIs)",
      "metodo": "POST", "ruta": "/api/v1/chat",
      "json": {
          "message": "Necesito preparar una prueba comercial para el martillo E5.1",
@@ -25,7 +25,7 @@ CASOS = [
     {"id": "V-04", "descripcion": "detalle de una prueba existente",
      "metodo": "GET", "ruta": "/api/v1/pruebas/FT_044_CHL_E5.0-E5.1",
      "estado": 200, "contiene": "FT_044_CHL_E5.0-E5.1"},
-    {"id": "V-05", "descripcion": "generacion de informe Word (.docx)",
+    {"id": "V-05", "descripcion": "CA-06: generacion de informe Word (.docx)",
      "metodo": "POST", "ruta": "/api/v1/reports/generate",
      "json": {
          "test_id": "FT_044_CHL_E5.0-E5.1",
@@ -42,7 +42,7 @@ CASOS = [
     {"id": "I-01", "descripcion": "falta el campo message",
      "metodo": "POST", "ruta": "/api/v1/chat", "json": {},
      "estado": 422, "contiene": "entrada_invalida"},
-    {"id": "I-02", "descripcion": "message vacio",
+    {"id": "I-02", "descripcion": "CA-02: message vacio",
      "metodo": "POST", "ruta": "/api/v1/chat", "json": {"message": ""},
      "estado": 422, "contiene": "at least 3 characters"},
     {"id": "I-03", "descripcion": "message solo con espacios",
