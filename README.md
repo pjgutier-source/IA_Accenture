@@ -1,117 +1,76 @@
-# Especialización en Desarrollo con IA Generativa — Accenture
+# DrillField API
 
-Proyecto para el uso de modelos de lenguaje (LLMs) mediante la API de Google Gemini, respetando prácticas de desarrollo robustas con manejo de variables de entorno, control de costos y validación de consistencia.
+Servicio REST de asistencia técnica en perforación minera que responde
+consultas sobre pruebas en terreno con citas verificables, orienta la
+preparación de pruebas (WI-01 a WI-09), genera informes técnicos Word
+(`.docx`) y expone una interfaz web mínima para probarlo. Opera sobre
+una muestra local no confidencial.
 
----
+## Requisitos
 
-## Guía de instalación y uso
+- Docker con Compose. Comprueba con `docker compose version`.
+- Los puertos `8000` y `8080` libres en tu equipo.
+- Opcional, para ejecutar verificadores locales: Python 3.10 o superior
+  y las librerías de `requirements-dev.txt`.
 
-Sigue estos pasos para configurar y ejecutar el proyecto localmente desde cero:
+## Configuración
 
-### 1. Crear un entorno virtual nuevo desde cero
+1. Copia el archivo de ejemplo:
+   - En macOS/Linux: `cp .env.example .env`
+   - En Windows PowerShell: `Copy-Item .env.example .env`
+2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 
-Abre tu terminal en la raíz del proyecto y crea un entorno virtual aislado:
+- `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar
+  vacía: el servicio arranca igual y `/salud` informa `"sin clave"`.
+- `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión,
+  `desarrollo`.
 
-```powershell
-python -m venv .venv
+## Cómo arrancar
+
+```bash
+docker compose up -d --build
 ```
 
-Activa el entorno virtual:
+Cuando termine, la solución queda disponible en estas direcciones:
 
-- **En Windows (PowerShell):**
-  ```powershell
-  .venv\Scripts\Activate.ps1
-  ```
-- **En Windows (CMD):**
-  ```cmd
-  .venv\Scripts\activate.bat
-  ```
-- **En Linux / macOS:**
-  ```bash
-  source .venv/bin/activate
-  ```
+- API y documentación OpenAPI (Swagger): http://127.0.0.1:8000/docs
+- Interfaz web: http://127.0.0.1:8080
 
----
+## Cómo comprobar que funciona
 
-### 2. Instalar las dependencias del repositorio
+1. `docker compose ps` debe mostrar `api` e `interfaz` en estado `healthy`.
+2. Abre http://127.0.0.1:8080, escribe
+   `Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?`
+   y pulsa **Preguntar**: debe aparecer una respuesta JSON citando
+   `FT_044_CHL_E5.0-E5.1`.
+3. Opcional, con el entorno virtual activo:
+   - `python verificar_dockerfile.py` y `python verificar_dockerfile.py interfaz/Dockerfile`
+     deben terminar con `7 de 7 reglas cumplidas`.
+   - `python buscar_secretos.py drillfield-api/api:0.3` debe terminar con
+     `5 de 5 comprobaciones cumplidas`.
+   - `python verificar_stack.py` debe terminar con
+     `7 de 7 comprobaciones cumplidas`.
+   - `python verificar_entrega.py` debe terminar con
+     `7 de 7 comprobaciones cumplidas`.
 
-Instala exclusivamente las librerías declaradas en el archivo `requirements.txt`:
+## Cómo detener
 
-```powershell
-pip install -r requirements.txt
+```bash
+docker compose down
 ```
 
----
+## Problemas frecuentes
 
-### 3. Configurar las variables de entorno (`.env`)
+- **`Bind for 0.0.0.0:8000 failed: port is already allocated.`** Otro
+  programa o contenedor usa el puerto `8000` (o `8080`). Detenlo o
+  cambia el número de la izquierda en `ports` dentro de `compose.yaml`.
+- **`/salud` dice `"sin clave"`.** Es normal si dejaste `GEMINI_API_KEY`
+  vacía en `.env`. Si la agregas después, recrea los contenedores con
+  `docker compose up -d`.
+- **La interfaz responde `502`.** La API no está disponible o aún no
+  pasa su healthcheck: revisa `docker compose logs api`.
 
-Crea tu archivo `.env` a partir de la plantilla `env.example`:
+## Verificación cruzada
 
-- **En Windows (PowerShell):**
-  ```powershell
-  Copy-Item env.example .env
-  ```
-- **En Linux / macOS / Git Bash:**
-  ```bash
-  cp env.example .env
-  ```
-
-Abre el archivo `.env` y completa el valor de tu API Key de Gemini:
-
-```env
-GEMINI_API_KEY=tu_llave_aqui
-```
-
-> **Importante:** El archivo `.env` contiene credenciales sensibles y está excluido del control de versiones mediante `.gitignore`. Nunca lo compartas ni lo subas al repositorio.
-
----
-
-### 4. Ejecutar el proyecto
-
-Ejecuta el script principal en la raiz del proyecto [main.py]:
-
-```powershell
-python main.py
-```
-
-#### Respuesta esperada en consola:
-
-```text
-Respuesta del modelo: {
-  "rta": "Santiago es considerada la mejor ciudad debido a su excelente infraestructura, economia y gran oferta cultural chilena.",
-  "poblacion": 6254314
-}
-Costo de la pregunta: 5.4e-06 USD
-Proceso terminado sin errores.
-```
-
----
-
-## Ejecución de pruebas de consistencia
-
-Para evaluar la consistencia de las respuestas y el cumplimiento de los esquemas JSON definidos en el banco de prompts, ejecuta:
-
-```powershell
-python tests/test_consistencia.py
-```
-
-Los resultados se guardarán automáticamente en `prompts/registro_resultados.json`.
-
----
-
-## Estructura del proyecto
-
-```text
-├── docs/                 # Documentación técnica y decisiones de arquitectura
-├── prompts/              # Registro de resultados de pruebas de prompts
-├── src/                  # Código fuente
-│   ├── banco_de_prompts.json               # Casos de prueba y schemas
-│   └── consumir_gemini_refactorizada.py    # Lógica de consumo de la API de Gemini
-├── tests/                # Pruebas automatizadas y de consistencia
-│   └── test_consistencia.py
-├── .env.example          # Plantilla de variables de entorno
-├── .gitignore            # Archivos y carpetas ignorados por Git
-├── main.py               # Punto de entrada de la aplicación
-├── README.md             # Documentación del proyecto
-└── requirements.txt      # Dependencias del proyecto
-```
+El registro de la revisión del despliegue está en
+`docs/verificacion_cruzada.md`.
