@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
     ChatRequest,
@@ -14,7 +14,7 @@ from servicio.esquemas import (
 )
 
 app = FastAPI(
-    title="HoplitAPI - Asistente Técnico de Perforación Minera",
+    title="DrillField API - Asistente Técnico de Perforación Minera",
     version="0.2.0",
     description=(
         "Servicio REST para consultas técnicas con citas verificables, "
@@ -34,7 +34,14 @@ ERRORES_RECURSO = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return {"estado": "ok"}
+    modelo = (
+        "configurado" if config.modelo_configurado() else "sin clave"
+    )
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": modelo,
+    }
 
 
 @app.post(
