@@ -33,6 +33,16 @@ MUESTRA_PRUEBAS = [
     },
 ]
 
+CATALOGO_PRUEBAS = {
+    p["test_id"]: {
+        "test_id": p["test_id"],
+        "archivo": p["archivo"],
+        "resumen": p["texto"],
+    }
+    for p in MUESTRA_PRUEBAS
+    if p["test_id"].startswith("FT_")
+}
+
 INSTRUCCIONES_WI = {
     "comercial": (
         "Protocolo de prueba comercial (benchmark competitivo): aplicar instrucciones "
@@ -53,19 +63,15 @@ INSTRUCCIONES_WI = {
 }
 
 
+def obtener_prueba(test_id: str) -> dict | None:
+    """Devuelve el detalle de una prueba del catálogo local, o None si no existe."""
+    return CATALOGO_PRUEBAS.get(test_id)
+
+
 def responder_chat(message: str, session_id: str = "default") -> dict:
     """Procesa una consulta técnica con groundness estricto y trazabilidad."""
     inicio = time.perf_counter()
-    texto = (message or "").strip()
-
-    if not texto:
-        return {
-            "response": "Por favor ingrese una consulta técnica válida.",
-            "session_id": session_id,
-            "tool_calls_executed": [],
-            "metrics": _metricas(0, 0, inicio),
-        }
-
+    texto = message.strip()
     lower = texto.lower()
 
     # 1. Preparación de pruebas (RF-05)
