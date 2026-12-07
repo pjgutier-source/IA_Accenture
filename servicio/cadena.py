@@ -3,6 +3,8 @@ Cadena modular de consulta documental - DrillField API.
 Separa recuperacion, armado de prompt, generacion y empaquetado para pruebas parciales.
 """
 
+from servicio.contratos import Fragmento, exigir
+
 MUESTRA_PRUEBAS = [
     {
         "test_id": "FT_044_CHL_E5.0-E5.1",
@@ -76,6 +78,8 @@ def empaquetar(texto, fragmentos):
 def ejecutar(pregunta, modelo=None):
     modelo = modelo or ModeloSimulado()
     fragmentos = recuperar(pregunta)
+    exigir(list[Fragmento], fragmentos, "recuperar")
     prompt = construir_prompt(pregunta, fragmentos)
     texto = modelo.generar(prompt)
+    exigir(str, texto, "generar")
     return empaquetar(texto, fragmentos)
