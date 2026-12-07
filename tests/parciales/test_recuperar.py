@@ -1,0 +1,28 @@
+from servicio.cadena import recuperar
+
+
+def test_consulta_ft044_trae_fragmento_de_prueba():
+    fragmentos = recuperar("Cual fue la tasa de penetracion en FT_044?")
+    assert len(fragmentos) == 1
+    assert "FT_044_CHL_E5.0-E5.1" in fragmentos[0]["texto"]
+
+
+def test_consulta_velocidad_anular_trae_manual_dth():
+    fragmentos = recuperar("Cual es la velocidad anular recomendada?")
+    assert len(fragmentos) == 1
+    assert "Manual_Operacion_Mantenimiento_DTH.docx" in fragmentos[0]["fuente"]
+
+
+def test_pregunta_fuera_de_la_muestra_no_trae_nada():
+    assert recuperar("Desgaste del martillo Z99 en Marte?") == []
+
+
+def test_no_distingue_mayusculas():
+    assert recuperar("FT_044") == recuperar("ft_044")
+
+
+def test_contrato_cada_fragmento_tiene_fuente_y_texto():
+    for pregunta in ("FT_044", "velocidad anular", "FT_044 y manual"):
+        for fragmento in recuperar(pregunta):
+            assert set(fragmento) == {"fuente", "texto"}
+            assert all(isinstance(v, str) for v in fragmento.values())

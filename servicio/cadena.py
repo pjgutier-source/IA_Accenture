@@ -1,0 +1,81 @@
+"""
+Cadena modular de consulta documental - DrillField API.
+Separa recuperacion, armado de prompt, generacion y empaquetado para pruebas parciales.
+"""
+
+MUESTRA_PRUEBAS = [
+    {
+        "test_id": "FT_044_CHL_E5.0-E5.1",
+        "fuente": "Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx",
+        "palabras": ("ft_044", "e5.0", "e5.1", "penetraci", "rop"),
+        "texto": (
+            "Según el registro de la prueba FT_044_CHL_E5.0-E5.1 "
+            "(fuente: Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx), la tasa de "
+            "penetración promedio registrada fue de 18,4 m/h a una presión de "
+            "operación de 310 PSI con desgaste de pistón dentro de tolerancia."
+        ),
+    },
+    {
+        "test_id": "MANUAL_DTH",
+        "fuente": "Manual_Operacion_Mantenimiento_DTH.docx",
+        "palabras": ("velocidad anular", "caudal", "detritos", "manual"),
+        "texto": (
+            "Según el Manual_Operacion_Mantenimiento_DTH.docx, el rango óptimo de "
+            "velocidad anular para evacuación de detritos es de 1.220 a 2.130 m/min."
+        ),
+    },
+]
+
+SIN_INFORMACION = (
+    "El dato solicitado no se encuentra registrado en los informes ni "
+    "planillas de la muestra local consultada."
+)
+
+
+def recuperar(pregunta):
+    """Devuelve los fragmentos de la muestra local que sirven a la pregunta."""
+    consulta = pregunta.lower()
+    return [
+        {"fuente": e["fuente"], "texto": e["texto"]}
+        for e in MUESTRA_PRUEBAS
+        if any(palabra in consulta for palabra in e["palabras"])
+    ]
+
+
+def construir_prompt(pregunta, fragmentos):
+    """Arma el texto que se le entrega al modelo."""
+    contexto = "\n".join(f"- {f['texto']}" for f in fragmentos)
+    return (
+        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        f"Contexto:\n{contexto}\n"
+        f"Pregunta: {pregunta}"
+    )
+
+
+class ModeloSimulado:
+    """Hace de modelo sin red ni clave: usa la primera linea del contexto."""
+
+    def generar(self, prompt):
+        _, _, resto = prompt.partition("Contexto:\n")
+        contexto, _, _ = resto.partition("\nPregunta:")
+        lineas = [
+            ln[2:] for ln in contexto.splitlines() if ln[:2] == "- "
+        ]
+        return lineas[0] if lineas else SIN_INFORMACION
+
+
+def empaquetar(texto, fragmentos):
+    """Devuelve el texto y los documentos fuente, sin repetir."""
+    fuentes = []
+    for fragmento in fragmentos:
+        if fragmento["fuente"] not in fuentes:
+            fuentes.append(fragmento["fuente"])
+    return texto, fuentes
+
+
+def ejecutar(pregunta, modelo=None):
+    modelo = modelo or ModeloSimulado()
+    fragmentos = recuperar(pregunta)
+    prompt = construir_prompt(pregunta, fragmentos)
+    texto = modelo.generar(prompt)
+    return empaquetar(texto, fragmentos)

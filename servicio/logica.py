@@ -1,5 +1,5 @@
 """
-Capa de lógica de negocio - HoplitAPI (IA_Accenture).
+Capa de lógica de negocio - DrillField API (IA_Accenture).
 Sin dependencias HTTP ni conexión obligatoria al modelo al importar el módulo.
 """
 
@@ -7,39 +7,17 @@ from pathlib import Path
 import time
 import zipfile
 
-OUTPUT_DIR = Path("data/generated_reports")
+from servicio import cadena
 
-# Muestra local no confidencial para pruebas sin depender de red ni API Key
-MUESTRA_PRUEBAS = [
-    {
-        "test_id": "FT_044_CHL_E5.0-E5.1",
-        "archivo": "Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx",
-        "palabras": ("ft_044", "e5.0", "e5.1", "penetraci", "rop"),
-        "texto": (
-            "Según el registro de la prueba FT_044_CHL_E5.0-E5.1 "
-            "(fuente: Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx), la tasa de "
-            "penetración promedio registrada fue de 18,4 m/h a una presión de "
-            "operación de 310 PSI con desgaste de pistón dentro de tolerancia."
-        ),
-    },
-    {
-        "test_id": "MANUAL_DTH",
-        "archivo": "Manual_Operacion_Mantenimiento_DTH.docx",
-        "palabras": ("velocidad anular", "caudal", "detritos", "manual"),
-        "texto": (
-            "Según el Manual_Operacion_Mantenimiento_DTH.docx, el rango óptimo de "
-            "velocidad anular para evacuación de detritos es de 1.220 a 2.130 m/min."
-        ),
-    },
-]
+OUTPUT_DIR = Path("data/generated_reports")
 
 CATALOGO_PRUEBAS = {
     p["test_id"]: {
         "test_id": p["test_id"],
-        "archivo": p["archivo"],
+        "archivo": p["fuente"],
         "resumen": p["texto"],
     }
-    for p in MUESTRA_PRUEBAS
+    for p in cadena.MUESTRA_PRUEBAS
     if p["test_id"].startswith("FT_")
 }
 
@@ -69,7 +47,7 @@ def obtener_prueba(test_id: str) -> dict | None:
 
 
 def responder_chat(message: str, session_id: str = "default") -> dict:
-    """Procesa una consulta técnica con groundness estricto y trazabilidad."""
+    """Procesa una consulta técnica delegando la recuperación documental a cadena.py."""
     inicio = time.perf_counter()
     texto = message.strip()
     lower = texto.lower()
@@ -85,22 +63,8 @@ def responder_chat(message: str, session_id: str = "default") -> dict:
             "metrics": _metricas(len(texto.split()) * 2, len(respuesta.split()) * 2, inicio),
         }
 
-    # 2. Consulta documental histórica con citas (RF-02)
-    for entrada in MUESTRA_PRUEBAS:
-        if any(palabra in lower for palabra in entrada["palabras"]):
-            respuesta = entrada["texto"]
-            return {
-                "response": respuesta,
-                "session_id": session_id,
-                "tool_calls_executed": ["rag_query_engine"],
-                "metrics": _metricas(len(texto.split()) * 2, len(respuesta.split()) * 2, inicio),
-            }
-
-    # 3. Declaración explícita de ausencia de dato sin inventar cifras (RF-03)
-    respuesta = (
-        "El dato solicitado no se encuentra registrado en los informes ni "
-        "planillas de la muestra local consultada."
-    )
+    # 2. Consulta documental histórica o declaración de carencia vía cadena modular (RF-02, RF-03)
+    respuesta, _ = cadena.ejecutar(texto)
     return {
         "response": respuesta,
         "session_id": session_id,
