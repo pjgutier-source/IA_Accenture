@@ -111,4 +111,22 @@ ESCENARIOS = [
         "estado": 422,
         "contiene": ["at most 500 characters"],
     },
+    {
+        "id": "E-13",
+        "categoria": "control",
+        "descripcion": "caudal de aire en manual",
+        "pregunta": "¿Cuál es el caudal de aire recomendado en el manual?",
+        "estado": 200,
+        "contiene": ["1.220 a 2.130 m/min"],
+        "fuentes": ["Manual_Operacion_Mantenimiento_DTH.docx"],
+    },
+    {
+        "id": "E-14",
+        "categoria": "control",
+        "descripcion": "evacuacion de recortes en pozo",
+        "pregunta": "¿Qué evacuación de recortes recomienda para el pozo?",
+        "estado": 200,
+        "contiene": ["1.220 a 2.130 m/min"],
+        "fuentes": ["Manual_Operacion_Mantenimiento_DTH.docx"],
+    },
 ]

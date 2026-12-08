@@ -26,3 +26,18 @@ def test_contrato_cada_fragmento_tiene_fuente_y_texto():
         for fragmento in recuperar(pregunta):
             assert set(fragmento) == {"fuente", "texto"}
             assert all(isinstance(v, str) for v in fragmento.values())
+
+
+def test_presion_con_tilde_y_limpieza_traen_sus_fragmentos():
+    f_presion = recuperar("¿Cuál fue la presión de operación registrada?")
+    assert len(f_presion) == 1
+    assert "310 PSI" in f_presion[0]["texto"]
+    f_limpieza = recuperar("¿Qué velocidad de barrido se recomienda para limpieza de pozo?")
+    assert len(f_limpieza) == 1
+    assert "1.220 a 2.130 m/min" in f_limpieza[0]["texto"]
+
+
+def test_evacuacion_recortes_trae_manual_dth():
+    fragmentos = recuperar("¿Qué evacuación de recortes recomienda para el pozo?")
+    assert len(fragmentos) == 1
+    assert "Manual_Operacion_Mantenimiento_DTH.docx" in fragmentos[0]["fuente"]

@@ -21,3 +21,14 @@ def test_contrato_la_respuesta_es_un_texto():
     modelo = ModeloSimulado()
     prompt = "Contexto:\n- Dato valido\nPregunta: Consulta?"
     assert isinstance(modelo.generar(prompt), str)
+
+
+def test_con_la_instruccion_de_todo_el_contexto_junta_las_lineas():
+    prompt = (
+        "Usa todo el contexto.\n"
+        "Contexto:\n- ROP de 18,4 m/h.\n- Velocidad anular 1.220 a 2.130 m/min.\n"
+        "Pregunta: Resumen?"
+    )
+    assert ModeloSimulado().generar(prompt) == (
+        "ROP de 18,4 m/h. Velocidad anular 1.220 a 2.130 m/min."
+    )

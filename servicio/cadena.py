@@ -9,7 +9,15 @@ MUESTRA_PRUEBAS = [
     {
         "test_id": "FT_044_CHL_E5.0-E5.1",
         "fuente": "Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx",
-        "palabras": ("ft_044", "e5.0", "e5.1", "penetraci", "rop"),
+        "palabras": (
+            "ft_044",
+            "e5.0",
+            "e5.1",
+            "penetraci",
+            "rop",
+            "presion",
+            "presión",
+        ),
         "texto": (
             "Según el registro de la prueba FT_044_CHL_E5.0-E5.1 "
             "(fuente: Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx), la tasa de "
@@ -20,7 +28,16 @@ MUESTRA_PRUEBAS = [
     {
         "test_id": "MANUAL_DTH",
         "fuente": "Manual_Operacion_Mantenimiento_DTH.docx",
-        "palabras": ("velocidad anular", "caudal", "detritos", "manual"),
+        "palabras": (
+            "velocidad anular",
+            "caudal",
+            "detritos",
+            "manual",
+            "barrido",
+            "limpieza",
+            "evacuaci",
+            "recorte",
+        ),
         "texto": (
             "Según el Manual_Operacion_Mantenimiento_DTH.docx, el rango óptimo de "
             "velocidad anular para evacuación de detritos es de 1.220 a 2.130 m/min."
@@ -32,6 +49,8 @@ SIN_INFORMACION = (
     "El dato solicitado no se encuentra registrado en los informes ni "
     "planillas de la muestra local consultada."
 )
+
+INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
 
 
 def recuperar(pregunta):
@@ -48,22 +67,27 @@ def construir_prompt(pregunta, fragmentos):
     """Arma el texto que se le entrega al modelo."""
     contexto = "\n".join(f"- {f['texto']}" for f in fragmentos)
     return (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        f"{INSTRUCCION}\n"
         f"Contexto:\n{contexto}\n"
         f"Pregunta: {pregunta}"
     )
 
 
 class ModeloSimulado:
-    """Hace de modelo sin red ni clave: usa la primera linea del contexto."""
+    """Modelo sin red ni clave: usa la primera linea, o todas
+    si la instruccion pide 'todo el contexto'."""
 
     def generar(self, prompt):
-        _, _, resto = prompt.partition("Contexto:\n")
+        instruccion, _, resto = prompt.partition("Contexto:\n")
         contexto, _, _ = resto.partition("\nPregunta:")
         lineas = [
             ln[2:] for ln in contexto.splitlines() if ln[:2] == "- "
         ]
-        return lineas[0] if lineas else SIN_INFORMACION
+        if not lineas:
+            return SIN_INFORMACION
+        if "todo el contexto" in instruccion:
+            return " ".join(lineas)
+        return lineas[0]
 
 
 def empaquetar(texto, fragmentos):
