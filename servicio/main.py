@@ -1,8 +1,9 @@
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
+from fastapi.responses import JSONResponse
 
-from servicio import config, logica
+from servicio import config, logica, respaldo
 from servicio.errores import registrar
 from servicio.esquemas import (
     ChatRequest,
@@ -34,13 +35,27 @@ ERRORES_RECURSO = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    modelo = (
+    clave = (
         "configurado" if config.modelo_configurado() else "sin clave"
     )
+    try:
+        activo = respaldo.elegir_modelo().nombre
+    except respaldo.ModeloNoDisponible as error:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "estado": "error",
+                "modelo_activo": "ninguno",
+                "motivo": str(error),
+                "entorno": config.entorno(),
+                "modelo": clave,
+            },
+        )
     return {
         "estado": "ok",
+        "modelo_activo": activo,
         "entorno": config.entorno(),
-        "modelo": modelo,
+        "modelo": clave,
     }
 
 

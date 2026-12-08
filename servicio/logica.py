@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import zipfile
 
-from servicio import cadena
+from servicio import cadena, respaldo
 
 OUTPUT_DIR = Path("data/generated_reports")
 
@@ -64,7 +64,7 @@ def responder_chat(message: str, session_id: str = "default") -> dict:
         }
 
     # 2. Consulta documental histórica o declaración de carencia vía cadena modular (RF-02, RF-03)
-    respuesta, _ = cadena.ejecutar(texto)
+    respuesta, _ = cadena.ejecutar(texto, respaldo.elegir_modelo())
     return {
         "response": respuesta,
         "session_id": session_id,

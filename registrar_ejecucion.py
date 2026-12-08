@@ -25,15 +25,21 @@ BITACORA = Path("docs/bitacora_ajustes.md")
 INICIO = "<!-- AUTO:INICIO -->"
 FIN = "<!-- AUTO:FIN -->"
 
-# Declaracion honesta de modo por componente: "real" o "simulado".
+# Declaracion honesta de modo por componente: "real", "simulado" o "respaldo".
+# El modo del modelo se lee en vivo desde /salud de la API.
 COMPONENTES = [
     ("Interfaz web", "real", "contenedor drillfield-api/interfaz"),
     ("API", "real", "contenedor drillfield-api/api"),
     ("Recuperación", "simulado", "muestra local en memoria (cadena.py)"),
-    ("Modelo", "simulado", "ModeloSimulado, sin red ni clave"),
     ("Catálogo de pruebas", "simulado", "CATALOGO_PRUEBAS en logica.py"),
     ("Generador .docx", "real", "generar_informe_docx en logica.py"),
 ]
+
+DETALLE_MODELO = {
+    "simulado": "ModeloSimulado, sin red ni clave",
+    "respaldo": "ModeloRespaldo por falta del modelo real (ver docs/respaldos.md)",
+    "real": "ModeloReal conectado a Gemini",
+}
 
 PARTE_MANUAL = """## Qué se observó
 
@@ -108,11 +114,21 @@ def iteraciones():
     return len(filas), conservadas
 
 
+def modelo_activo():
+    r = httpx2.get(ee.DESTINOS["api"] + "/salud", timeout=5)
+    return r.json().get("modelo_activo", "desconocido")
+
+
 def zona_automatica():
     resultados = ee.correr("interfaz")
     cumplidos = sum(1 for r in resultados if not r["motivos"])
     pasan, fallan = pruebas()
     hechas, conservadas = iteraciones()
+    activo = modelo_activo()
+    detalle_modelo = DETALLE_MODELO.get(
+        activo, f"estado reportado por /salud: {activo}"
+    )
+    componentes = COMPONENTES + [("Modelo", activo, detalle_modelo)]
     ahora = datetime.datetime.now(datetime.timezone.utc)
     lineas = [
         "## Ejecución",
@@ -129,7 +145,7 @@ def zona_automatica():
         "| Componente | Modo | Detalle |",
         "|---|---|---|",
     ]
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
+    lineas += [f"| {c} | {m} | {d} |" for c, m, d in componentes]
     lineas += [
         "",
         "## Resultados",

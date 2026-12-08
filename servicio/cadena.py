@@ -77,6 +77,8 @@ class ModeloSimulado:
     """Modelo sin red ni clave: usa la primera linea, o todas
     si la instruccion pide 'todo el contexto'."""
 
+    nombre = "simulado"
+
     def generar(self, prompt):
         instruccion, _, resto = prompt.partition("Contexto:\n")
         contexto, _, _ = resto.partition("\nPregunta:")
