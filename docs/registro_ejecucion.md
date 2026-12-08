@@ -5,10 +5,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-08 23:39:05 |
-| Commit del código | 0564700 (sin cambios) |
+| Fecha (UTC) | 2026-12-08 23:51:33 |
+| Commit del código | 6e6a9e8 (sin cambios) |
 | Python | 3.12.5 |
-| Imágenes | drillfield-api/api:0.3 (healthy), drillfield-api/interfaz:0.1 (healthy) |
+| Imágenes | drillfield-api/api:0.4 (healthy), drillfield-api/interfaz:0.1 (healthy) |
 
 ## Componentes
 
@@ -17,14 +17,14 @@
 | Interfaz web | real | contenedor drillfield-api/interfaz |
 | API | real | contenedor drillfield-api/api |
 | Recuperación | simulado | muestra local en memoria (cadena.py) |
-| Modelo | simulado | ModeloSimulado, sin red ni clave |
 | Catálogo de pruebas | simulado | CATALOGO_PRUEBAS en logica.py |
 | Generador .docx | real | generar_informe_docx en logica.py |
+| Modelo | respaldo | ModeloRespaldo por falta del modelo real (ver docs/respaldos.md) |
 
 ## Resultados
 
 - Escenarios: 14 de 14 cumplidos (por la interfaz).
-- Pruebas automáticas: 55 pasan, 0 fallan.
+- Pruebas automáticas: 71 pasan, 0 fallan.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
@@ -47,12 +47,12 @@
 
 ## Qué se observó
 
-Las 14 respuestas viajaron por la interfaz (`8080`), la red interna de Compose y la API (`8000`) con resultados idénticos entre corridas. La recuperación simulada por palabras clave cubre bien las variantes probadas, pero mostró fragilidad ante sinónimos no previstos (como `"evacuación de recortes"`) y riesgo de falsos positivos con términos genéricos como `"martillo"`.
+Las 14 respuestas viajaron por la interfaz (`8080`), la red interna de Compose y la API (`8000`) en el primer intento y con resultados repetibles entre corridas. La recuperación simulada por palabras clave cubre bien las variantes probadas, pero depende de sinónimos explícitos (como `"evacuación de recortes"`): una forma nueva de redactar la consulta exigiría otra iteración.
 
 ## Qué no se probó
 
-El modelo real de Gemini ni la búsqueda semántica real sobre ChromaDB con los informes `.docx` y planillas `.xlsx`: todas las respuestas documentales salen de `ModeloSimulado` y de la muestra en memoria. Tampoco se probó concurrencia de varios usuarios al mismo tiempo.
+El modelo real. Esta ejecución corrió con el componente de respaldo del modelo (`ModeloRespaldo`), porque el cliente real de Gemini aún no está integrado; las 14 respuestas no demuestran cómo se comporta Gemini. Tampoco se probó la búsqueda semántica real sobre ChromaDB con los informes `.docx` y planillas `.xlsx`, ni concurrencia de varios usuarios a la vez.
 
 ## Siguiente paso
 
-Conectar la recuperación real con ChromaDB y el modelo Gemini sobre la muestra local no confidencial, y volver a ejecutar los 14 escenarios midiendo latencia y consistencia entre corridas.
+Integrar el cliente real de Gemini, poner `CLIENTE_INTEGRADO` en `True` en `servicio/respaldo.py` y volver a ejecutar los 14 escenarios sin `PERMITIR_RESPALDO` para retirar el respaldo.
