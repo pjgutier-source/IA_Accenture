@@ -21,7 +21,7 @@ pip install -r requirements.txt
 ### Configuración de Variables de Entorno (`.env`)
 Configura tu clave en el archivo `.env` en la raíz del proyecto:
 ```env
-GEMINI_API_KEY=tu_clave_de_gemini
+GEMINI_API_KEY=
 ```
 
 ---
