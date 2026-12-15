@@ -3,6 +3,8 @@ Cadena modular de consulta documental - DrillField API.
 Separa recuperacion, armado de prompt, generacion y empaquetado para pruebas parciales.
 """
 
+import unicodedata
+
 from servicio.contratos import Fragmento, exigir
 
 MUESTRA_PRUEBAS = [
@@ -53,13 +55,21 @@ SIN_INFORMACION = (
 INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
 
 
+def sin_tildes(texto):
+    """Quita las tildes, escritas como letra o como signo suelto."""
+    descompuesto = unicodedata.normalize("NFD", texto)
+    return "".join(
+        c for c in descompuesto if not unicodedata.combining(c)
+    )
+
+
 def recuperar(pregunta):
     """Devuelve los fragmentos de la muestra local que sirven a la pregunta."""
-    consulta = pregunta.lower()
+    consulta = sin_tildes(pregunta.lower())
     return [
         {"fuente": e["fuente"], "texto": e["texto"]}
         for e in MUESTRA_PRUEBAS
-        if any(palabra in consulta for palabra in e["palabras"])
+        if any(sin_tildes(palabra) in consulta for palabra in e["palabras"])
     ]
 
 

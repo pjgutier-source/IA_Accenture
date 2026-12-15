@@ -41,3 +41,9 @@ def test_evacuacion_recortes_trae_manual_dth():
     fragmentos = recuperar("¿Qué evacuación de recortes recomienda para el pozo?")
     assert len(fragmentos) == 1
     assert "Manual_Operacion_Mantenimiento_DTH.docx" in fragmentos[0]["fuente"]
+
+
+def test_tilde_como_signo_suelto_se_trata_como_tilde():
+    suelta = "Cual fue la presio\u0301n de operacion?"
+    unida = "Cual fue la presi\u00f3n de operacion?"
+    assert recuperar(suelta) == recuperar(unida) != []

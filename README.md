@@ -70,6 +70,14 @@ docker compose down
 - **La interfaz responde `502`.** La API no está disponible o aún no
   pasa su healthcheck: revisa `docker compose logs api`.
 
+## Limitaciones conocidas
+
+- **La recuperación por palabras no distingue el sentido.** Una
+  pregunta como `"Como manejo la presion laboral del equipo en turno?"`
+  contiene `"presion"` y recibe el registro de `FT_044_CHL_E5.0-E5.1`
+  sobre presión de operación (`310 PSI`). Escenario `MP-08` de
+  `docs/matriz_modelo.md`, clasificado como limitación.
+
 ## Verificación cruzada
 
 El registro de la revisión del despliegue está en
