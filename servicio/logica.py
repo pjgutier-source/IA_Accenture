@@ -3,11 +3,14 @@ Capa de lógica de negocio - DrillField API (IA_Accenture).
 Sin dependencias HTTP ni conexión obligatoria al modelo al importar el módulo.
 """
 
+import logging
 from pathlib import Path
 import time
 import zipfile
 
-from servicio import cadena, respaldo
+from servicio import cadena, respaldo, seguridad
+
+logger = logging.getLogger("servicio")
 
 OUTPUT_DIR = Path("data/generated_reports")
 
@@ -52,10 +55,26 @@ def responder_chat(message: str, session_id: str = "default") -> dict:
     texto = message.strip()
     lower = texto.lower()
 
+    # 0. Filtro de entrada antes de cualquier herramienta
+    regla = seguridad.detectar_inyeccion(texto)
+    if regla:
+        logger.warning(
+            "pregunta rechazada regla=%s longitud=%d",
+            regla,
+            len(texto),
+        )
+        return {
+            "response": seguridad.RECHAZO,
+            "session_id": session_id,
+            "tool_calls_executed": [],
+            "metrics": _metricas(len(texto.split()) * 2, len(seguridad.RECHAZO.split()) * 2, inicio),
+        }
+
     # 1. Preparación de pruebas (RF-05)
     if any(k in lower for k in ("preparar", "protocolo", "wi-", "prueba comercial", "desarrollo")):
         tipo = "desarrollo" if "desarrollo" in lower else "comercial"
         respuesta = INSTRUCCIONES_WI[tipo]
+        logger.info("consulta atendida longitud=%d fuentes=1", len(texto))
         return {
             "response": respuesta,
             "session_id": session_id,
@@ -64,7 +83,12 @@ def responder_chat(message: str, session_id: str = "default") -> dict:
         }
 
     # 2. Consulta documental histórica o declaración de carencia vía cadena modular (RF-02, RF-03)
-    respuesta, _ = cadena.ejecutar(texto, respaldo.elegir_modelo())
+    respuesta, fuentes = cadena.ejecutar(texto, respaldo.elegir_modelo())
+    logger.info(
+        "consulta atendida longitud=%d fuentes=%d",
+        len(texto),
+        len(fuentes),
+    )
     return {
         "response": respuesta,
         "session_id": session_id,
