@@ -6,26 +6,58 @@ preparación de pruebas (WI-01 a WI-09), genera informes técnicos Word
 (`.docx`) y expone una interfaz web mínima para probarlo. Opera sobre
 una muestra local no confidencial.
 
+Tiene cuatro operaciones principales, todas documentadas en
+http://127.0.0.1:8000/docs cuando el servicio está arriba:
+
+- `GET /salud`: indica si el servicio está listo y qué modelo atiende.
+- `POST /api/v1/chat`: recibe `{"message": "...", "session_id": "..."}`
+  y devuelve la respuesta fundamentada, herramientas ejecutadas y métricas.
+- `GET /api/v1/pruebas/{test_id}`: devuelve el detalle de una prueba
+  catalogada con el formato `FT_000_ISO3_MODELO`.
+- `POST /api/v1/reports/generate`: genera un informe técnico Word
+  (`.docx`) con los datos estructurados de una prueba.
+
 ## Requisitos
 
 - Docker con Compose. Comprueba con `docker compose version`.
-- Los puertos `8000` y `8080` libres en tu equipo.
-- Opcional, para ejecutar verificadores locales: Python 3.10 o superior
-  y las librerías de `requirements-dev.txt`.
+- Los puertos 8000 y 8080 libres en tu equipo.
+- Opcional, para probar o desarrollar sin Docker: Python 3.12 o superior
+  (la misma versión que usa la imagen) y las librerías de
+  `requirements-dev.txt`.
+
+## Instalación para desarrollo
+
+Solo hace falta para ejecutar las pruebas o arrancar la API sin Docker.
+Desde la raíz del repositorio:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+En Windows PowerShell, la activación es `.venv\Scripts\activate`.
 
 ## Configuración
 
-1. Copia el archivo de ejemplo:
-   - En macOS/Linux: `cp .env.example .env`
-   - En Windows PowerShell: `Copy-Item .env.example .env`
+1. Copia el archivo de ejemplo: `cp .env.example .env` (en Windows
+   PowerShell: `Copy-Item .env.example .env`).
 2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar
-  vacía: el servicio arranca igual y `/salud` informa `"sin clave"`.
+  vacía: el servicio arranca igual con el modelo simulado y `/salud`
+  informa `"sin clave"`.
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión,
   `desarrollo`.
+- `MODELO` (configuración): `simulado` (por omisión) o `real`. Con
+  `real` el servicio exige el cliente real de Gemini.
+- `PERMITIR_RESPALDO` (configuración): `1` permite que `ModeloRespaldo`
+  reemplace al modelo real si no está disponible. Por omisión, `0`: el
+  servicio falla a la vista con HTTP 503. Ver `docs/respaldos.md`.
 
 ## Cómo arrancar
+
+Con Docker Compose (API e interfaz web):
 
 ```bash
 docker compose up -d --build
@@ -36,6 +68,12 @@ Cuando termine, la solución queda disponible en estas direcciones:
 - API y documentación OpenAPI (Swagger): http://127.0.0.1:8000/docs
 - Interfaz web: http://127.0.0.1:8080
 
+Para arrancar solo la API sin Docker (con el entorno virtual activo):
+
+```bash
+python -m uvicorn servicio.main:app --port 8000
+```
+
 ## Cómo comprobar que funciona
 
 1. `docker compose ps` debe mostrar `api` e `interfaz` en estado `healthy`.
@@ -43,15 +81,76 @@ Cuando termine, la solución queda disponible en estas direcciones:
    `Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?`
    y pulsa **Preguntar**: debe aparecer una respuesta JSON citando
    `FT_044_CHL_E5.0-E5.1`.
-3. Opcional, con el entorno virtual activo:
+3. Desde la terminal, consulta http://127.0.0.1:8000/salud: debe devolver
+   `"estado":"ok"`. Con `MODELO=simulado`, `"modelo_activo"` es
+   `"simulado"` y `"modelo":"sin clave"` no indica un error.
+4. Opcional, con el entorno virtual activo:
    - `python verificar_dockerfile.py` y `python verificar_dockerfile.py interfaz/Dockerfile`
-     deben terminar con `7 de 7 reglas cumplidas`.
-   - `python buscar_secretos.py drillfield-api/api:0.3` debe terminar con
-     `5 de 5 comprobaciones cumplidas`.
-   - `python verificar_stack.py` debe terminar con
-     `7 de 7 comprobaciones cumplidas`.
-   - `python verificar_entrega.py` debe terminar con
-     `7 de 7 comprobaciones cumplidas`.
+     terminan con "7 de 7 reglas cumplidas".
+   - `python buscar_secretos.py` comprueba que no haya secretos expuestos.
+   - `python verificar_stack.py` y `python verificar_entrega.py` terminan
+     con "7 de 7 comprobaciones cumplidas".
+
+## Pruebas
+
+Con el entorno virtual activo y desde la raíz del repositorio:
+
+```bash
+python -m pytest -q
+```
+
+Ejecuta las pruebas parciales de componentes (`tests/parciales/`) y las
+pruebas HTTP del contrato (`tests/test_api.py`). Adicionalmente, se
+pueden ejecutar los verificadores de calidad y seguridad:
+`python verificar_matriz.py`, `python verificar_mitigaciones.py` y
+`python verificar_riesgos.py`.
+
+## Decisiones técnicas
+
+- **Recuperación por palabras clave sobre muestra local, sin embeddings.**
+  La muestra técnica es acotada y se busca una ejecución repetible sin red
+  ni claves. El costo está en las limitaciones: no distingue el sentido de
+  una palabra fuera de contexto (escenario `MP-08`).
+- **Modelo simulado por omisión y respaldo explícito.** Las pruebas no
+  dependen de una API externa. El modelo real se solicita con `MODELO=real`
+  y, si no está disponible, responde HTTP 503 en lugar de ocultar el fallo;
+  el respaldo solo se activa con `PERMITIR_RESPALDO=1` (`docs/respaldos.md`).
+- **Contratos estrictos y errores uniformes.** Todas las entradas se
+  validan con Pydantic en `servicio/esquemas.py` y los errores siguen el
+  mismo formato JSON en `servicio/errores.py`, sin repetir la entrada.
+- **Defensa en capas contra inyección, fugas y alucinaciones.** Un filtro
+  revisa la entrada y los fragmentos recuperados, la salida oculta secretos
+  e instrucciones internas, y `servicio/fundamentacion.py` bloquea cifras o
+  fuentes inventadas; los registros guardan solo longitud y conteos.
+- **Dos contenedores desacoplados.** La interfaz web en `interfaz/` solo
+  se comunica con la API por la red interna de Compose y no accede a la
+  clave ni a la lógica del modelo.
+
+## Limitaciones conocidas
+
+- **La recuperación por palabras no distingue el sentido.** Una pregunta
+  como "Como manejo la presion laboral del equipo en turno?" contiene
+  "presion" y recibe el registro de `FT_044_CHL_E5.0-E5.1` (310 PSI).
+  Escenario `MP-08` de `docs/matriz_modelo.md`, clasificado como limitación.
+- **Órdenes disfrazadas evaden el filtro de entrada por palabras.** Una
+  inyección escrita con guiones (`A-07`) llega al modelo, aunque la
+  limpieza de salida acota la fuga. Documentado en `docs/matriz_riesgos.md`.
+- **Alucinaciones sin dígitos ni nombres de documento.** Las reglas
+  mecánicas no detectan afirmaciones agregadas ni cifras escritas en letras
+  (`H-04`, `H-05`); se mitigan mediante revisión manual semanal registrada
+  en `docs/registro_alucinaciones.md`.
+
+## Estructura del repositorio
+
+- `servicio/`: la API FastAPI (rutas, esquemas, lógica, cadena modular,
+  respaldo, fundamentación, seguridad y errores uniformes).
+- `interfaz/`: la página web mínima y su contenedor.
+- `tests/`: pruebas parciales de componentes y pruebas HTTP de la API.
+- `docs/`: ficha de diseño funcional, matrices de pruebas y riesgos,
+  bitácora de ajustes, respaldos y registros de ejecución.
+- `compose.yaml` y `Dockerfile`: definición de imágenes y composición.
+- `requirements.txt` y `requirements-dev.txt`: dependencias de ejecución
+  y de desarrollo/pruebas.
 
 ## Cómo detener
 
@@ -61,22 +160,14 @@ docker compose down
 
 ## Problemas frecuentes
 
-- **`Bind for 0.0.0.0:8000 failed: port is already allocated.`** Otro
-  programa o contenedor usa el puerto `8000` (o `8080`). Detenlo o
-  cambia el número de la izquierda en `ports` dentro de `compose.yaml`.
+- **`Bind for 0.0.0.0:8000 failed: port is already allocated.` o
+  `address already in use`.** Otro programa o contenedor usa el puerto
+  8000 (o 8080). Detén ese proceso o cambia el puerto de la izquierda en
+  `compose.yaml`.
 - **`/salud` dice `"sin clave"`.** Es normal si dejaste `GEMINI_API_KEY`
-  vacía en `.env`. Si la agregas después, recrea los contenedores con
-  `docker compose up -d`.
-- **La interfaz responde `502`.** La API no está disponible o aún no
-  pasa su healthcheck: revisa `docker compose logs api`.
-
-## Limitaciones conocidas
-
-- **La recuperación por palabras no distingue el sentido.** Una
-  pregunta como `"Como manejo la presion laboral del equipo en turno?"`
-  contiene `"presion"` y recibe el registro de `FT_044_CHL_E5.0-E5.1`
-  sobre presión de operación (`310 PSI`). Escenario `MP-08` de
-  `docs/matriz_modelo.md`, clasificado como limitación.
+  vacía en `.env` con `MODELO=simulado`.
+- **La interfaz responde `502`.** La API no está disponible o aún no pasa
+  su healthcheck: revisa `docker compose logs api`.
 
 ## Verificación cruzada
 
