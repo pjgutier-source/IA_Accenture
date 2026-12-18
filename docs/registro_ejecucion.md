@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-08 23:51:33 |
-| Commit del código | 6e6a9e8 (sin cambios) |
+| Fecha (UTC) | 2026-12-18 01:16:57 |
+| Commit del código | 7a944a9 (sin cambios) |
 | Python | 3.12.5 |
 | Imágenes | drillfield-api/api:0.4 (healthy), drillfield-api/interfaz:0.1 (healthy) |
 
@@ -24,7 +24,7 @@
 ## Resultados
 
 - Escenarios: 14 de 14 cumplidos (por la interfaz).
-- Pruebas automáticas: 71 pasan, 0 fallan.
+- Pruebas automáticas: 159 pasan, 0 fallan.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
