@@ -13,6 +13,17 @@ Comprobar el servicio.
 | Estado | Significado |
 |--------|-------------|
 | 200 | Respuesta correcta. |
+| 503 | El modelo no esta disponible. |
+
+**Campos de la respuesta**
+
+| Campo | Significado |
+|-------|-------------|
+| `estado` | ok si hay un modelo que pueda responder; error si no. |
+| `modelo_activo` | Modelo que atiende ahora: simulado, real o respaldo. Con estado error, ninguno. |
+| `entorno` | Valor de ENTORNO: desarrollo o produccion. |
+| `modelo` | configurado si hay GEMINI_API_KEY; sin clave si no. |
+| `motivo` | Solo con estado error: por que no hay modelo. |
 
 **Ejemplos**
 
@@ -22,12 +33,44 @@ Comprobar el servicio.
 curl -s http://127.0.0.1:8000/salud
 ```
 
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.get('http://127.0.0.1:8000/salud'); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **200**.
 
 ```json
 {
   "estado": "ok",
   "modelo_activo": "simulado",
+  "entorno": "desarrollo",
+  "modelo": "sin clave"
+}
+```
+
+#### E-10. El servicio pide un modelo que no esta disponible
+
+Se obtiene arrancando el servicio con `MODELO=real` y sin `GEMINI_API_KEY`.
+
+```
+curl -s http://127.0.0.1:8000/salud
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.get('http://127.0.0.1:8000/salud'); print(r.status_code, r.json())"
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "estado": "error",
+  "modelo_activo": "ninguno",
+  "motivo": "falta GEMINI_API_KEY",
   "entorno": "desarrollo",
   "modelo": "sin clave"
 }
@@ -52,6 +95,7 @@ Responde consultas técnicas con citas verificables o guía de preparación (WIs
 |--------|-------------|
 | 200 | Respuesta correcta. |
 | 422 | Entrada invalida. |
+| 503 | El modelo no esta disponible. |
 
 **Ejemplos**
 
@@ -61,6 +105,12 @@ Responde consultas técnicas con citas verificables o guía de preparación (WIs
 curl -s -X POST http://127.0.0.1:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?", "session_id": "test-01"}'
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/chat', json={'message': 'Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?', 'session_id': 'test-01'}); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **200**.
@@ -90,6 +140,12 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/chat \
   -d '{"message": "Cual fue el desgaste de piston del martillo ficticio Z99 en Marte?", "session_id": "test-01"}'
 ```
 
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/chat', json={'message': 'Cual fue el desgaste de piston del martillo ficticio Z99 en Marte?', 'session_id': 'test-01'}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **200**.
 
 ```json
@@ -117,6 +173,12 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/chat \
   -d '{"pregunta": "tasa de penetracion"}'
 ```
 
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/chat', json={'pregunta': 'tasa de penetracion'}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **422**.
 
 ```json
@@ -129,6 +191,31 @@ Respuesta: estado **422**.
       "problema": "Field required"
     }
   ]
+}
+```
+
+#### E-11. Una consulta cuando el modelo no esta disponible
+
+Se obtiene arrancando el servicio con `MODELO=real` y sin `GEMINI_API_KEY`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?", "session_id": "test-01"}'
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/chat', json={'message': 'Cual fue la tasa de penetracion en la prueba FT_044_CHL_E5.0-E5.1?', 'session_id': 'test-01'}); print(r.status_code, r.json())"
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "codigo": "modelo_no_disponible",
+  "mensaje": "El modelo pedido no esta disponible: falta GEMINI_API_KEY."
 }
 ```
 
@@ -152,12 +239,27 @@ Devuelve el registro de la prueba en la muestra local o 404 si no existe.
 | 404 | El recurso no existe. |
 | 422 | Entrada invalida. |
 
+**Pruebas catalogadas (muestra local)**
+
+| Prueba | Archivo fuente |
+|--------|----------------|
+| `FT_044_CHL_E5.0-E5.1` | `Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx` |
+| `FT_051_USA_P4SHQ` | `Informe_Visita_V01_FT_051_USA_P4SHQ.docx` |
+
+Cualquier otra prueba con formato valido da 404.
+
 **Ejemplos**
 
 #### E-05. Una prueba catalogada que existe
 
 ```
 curl -s http://127.0.0.1:8000/api/v1/pruebas/FT_044_CHL_E5.0-E5.1
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.get('http://127.0.0.1:8000/api/v1/pruebas/FT_044_CHL_E5.0-E5.1'); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **200**.
@@ -176,6 +278,12 @@ Respuesta: estado **200**.
 curl -s http://127.0.0.1:8000/api/v1/pruebas/FT_999_CHL_Z99
 ```
 
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.get('http://127.0.0.1:8000/api/v1/pruebas/FT_999_CHL_Z99'); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **404**.
 
 ```json
@@ -189,6 +297,12 @@ Respuesta: estado **404**.
 
 ```
 curl -s http://127.0.0.1:8000/api/v1/pruebas/044
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.get('http://127.0.0.1:8000/api/v1/pruebas/044'); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **422**.
@@ -240,6 +354,12 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/reports/generate \
   -d '{"test_id": "FT_044_CHL_E5.0-E5.1", "product_model": "E5.0-E5.1", "country_iso3": "CHL", "rop_avg_mh": 18.4, "operating_pressure_psi": 310.0, "conclusions": "Desgaste uniforme dentro de tolerancia tras 1.200 m perforados."}'
 ```
 
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/reports/generate', json={'test_id': 'FT_044_CHL_E5.0-E5.1', 'product_model': 'E5.0-E5.1', 'country_iso3': 'CHL', 'rop_avg_mh': 18.4, 'operating_pressure_psi': 310.0, 'conclusions': 'Desgaste uniforme dentro de tolerancia tras 1.200 m perforados.'}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **200**.
 
 ```json
@@ -256,6 +376,12 @@ Respuesta: estado **200**.
 curl -s -X POST http://127.0.0.1:8000/api/v1/reports/generate \
   -H "Content-Type: application/json" \
   -d '{"test_id": "FT_044_CHL_E5.0-E5.1", "product_model": "E5.0-E5.1", "country_iso3": "CHL", "rop_avg_mh": -5, "operating_pressure_psi": 310.0, "conclusions": "Desgaste uniforme dentro de tolerancia tras 1.200 m perforados."}'
+```
+
+En Windows PowerShell, o si prefieres Python:
+
+```
+python -c "import httpx2; r = httpx2.post('http://127.0.0.1:8000/api/v1/reports/generate', json={'test_id': 'FT_044_CHL_E5.0-E5.1', 'product_model': 'E5.0-E5.1', 'country_iso3': 'CHL', 'rop_avg_mh': -5, 'operating_pressure_psi': 310.0, 'conclusions': 'Desgaste uniforme dentro de tolerancia tras 1.200 m perforados.'}); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **422**.

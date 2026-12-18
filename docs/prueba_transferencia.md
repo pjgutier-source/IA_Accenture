@@ -1,9 +1,9 @@
 # Prueba de transferencia
 
 Fecha: 2026-12-17
-Lector: Companero de curso, en Windows 11
+Lector: Auto-revision en frio (sin ayuda de notas internas), en Windows 11
 Meta: llegar a la primera respuesta en 30 minutos o menos y sin preguntas.
-Huella del registro: d9182e048b5c
+Huella del registro: dd13486e451a
 
 ## Pasadas
 

@@ -6,6 +6,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from servicio.contratos import ContratoIncumplido
 from servicio.respaldo import ModeloNoDisponible
+from servicio.vectorstore import VectorStoreNoDisponible
 
 logger = logging.getLogger("servicio")
 CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido"}
@@ -47,6 +48,14 @@ async def modelo_no_disponible(request, exc):
     )
 
 
+async def vectorstore_no_disponible(request, exc):
+    return error(
+        503,
+        "vectorstore_no_disponible",
+        f"El vectorstore pedido no esta disponible: {exc}.",
+    )
+
+
 async def error_interno(request, exc):
     if isinstance(exc, ContratoIncumplido):
         detalle = str(exc)
@@ -65,4 +74,5 @@ def registrar(app):
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
+    app.add_exception_handler(VectorStoreNoDisponible, vectorstore_no_disponible)
     app.add_exception_handler(Exception, error_interno)

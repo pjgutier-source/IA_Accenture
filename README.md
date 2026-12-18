@@ -13,8 +13,9 @@ http://127.0.0.1:8000/docs cuando el servicio está arriba:
 - `POST /api/v1/chat`: recibe `{"message": "...", "session_id": "..."}`
   y devuelve la respuesta fundamentada, herramientas ejecutadas y métricas.
 - `GET /api/v1/pruebas/{test_id}`: devuelve el detalle de una prueba
-  catalogada con el formato `FT_000_ISO3_MODELO` (en la muestra local solo
-  existe `FT_044_CHL_E5.0-E5.1`; ver ejemplos y detalle en `docs/api.md`).
+  catalogada con el formato `FT_000_ISO3_MODELO` (en la muestra local
+  existen `FT_044_CHL_E5.0-E5.1` y `FT_051_USA_P4SHQ`; ver ejemplos y
+  detalle en `docs/api.md`).
 - `POST /api/v1/reports/generate`: genera un informe técnico Word
   (`.docx`) con los datos estructurados de una prueba.
 
@@ -58,6 +59,10 @@ En Windows PowerShell, la activación es `.venv\Scripts\activate`.
 - `PERMITIR_RESPALDO` (configuración): `1` permite que `ModeloRespaldo`
   reemplace al modelo real si no está disponible. Por omisión, `0`: el
   servicio falla a la vista con HTTP 503. Ver `docs/respaldos.md`.
+- `RECUPERACION` (configuración): `local` (por omisión, lee
+  `corpus_muestra/` en disco sin red) o `vectorstore` (consulta el índice
+  ChromaDB generado con `python ingestar_corpus.py` tras instalar
+  `requirements-rag.txt`).
 
 ## Cómo arrancar
 
@@ -105,9 +110,15 @@ python -m pytest -q
 
 Ejecuta las pruebas parciales de componentes (`tests/parciales/`) y las
 pruebas HTTP del contrato (`tests/test_api.py`). Adicionalmente, se
-pueden ejecutar los verificadores de calidad y seguridad:
-`python verificar_matriz.py`, `python verificar_mitigaciones.py` y
-`python verificar_riesgos.py`.
+pueden ejecutar los verificadores de calidad, seguridad y defensa:
+
+- `python verificar_matriz.py`, `python verificar_mitigaciones.py` y
+  `python verificar_riesgos.py` (calidad, seguridad y riesgos).
+- `python medir_guion.py` (valida `docs/defensa.md` contra el proyecto).
+- `python ensayo_demo.py` y `python ensayo_demo.py --comprobar` (ensaya
+  la demo en vivo y comprueba `docs/demo_respaldo.md`).
+- `python verificar_gate3.py` (o con `--con-docker --escribir` para
+  generar `docs/gate3.md` con las comprobaciones en contenedor).
 
 ## Decisiones técnicas
 
@@ -162,7 +173,14 @@ que se decidió.
 - `interfaz/`: la página web mínima y su contenedor.
 - `tests/`: pruebas parciales de componentes y pruebas HTTP de la API.
 - `docs/`: ficha de diseño funcional, matrices de pruebas y riesgos,
-  bitácora de ajustes, respaldos y registros de ejecución.
+  bitácora de ajustes, respaldos, decisiones, limitaciones, guion de
+  defensa e informe del Gate (`docs/gate3.md`).
+- `medir_guion.py`, `ensayo_demo.py`, `rubrica_gate3.py` y
+  `verificar_gate3.py`: ensayo de la demo, rúbrica y verificador del Gate 3.
+- `corpus_muestra/`: 5 documentos técnicos de muestra anonimizados
+  (manual DTH, procedimiento, WIs e informes `FT_044` y `FT_051`).
+- `ingestar_corpus.py` y `requirements-rag.txt`: ingesta opcional de
+  `corpus_muestra/` en ChromaDB (`RECUPERACION=vectorstore`).
 - `compose.yaml` y `Dockerfile`: definición de imágenes y composición.
 - `requirements.txt` y `requirements-dev.txt`: dependencias de ejecución
   y de desarrollo/pruebas.

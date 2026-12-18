@@ -27,13 +27,25 @@ registrar(app)
 ERROR_422 = {
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
+ERROR_503 = {
+    503: {
+        "model": ErrorRespuesta,
+        "description": "El modelo no esta disponible.",
+    },
+}
+ERRORES_CHAT = {**ERROR_422, **ERROR_503}
 ERRORES_RECURSO = {
     404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
 
 
-@app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
+@app.get(
+    "/salud",
+    tags=["sistema"],
+    summary="Comprobar el servicio",
+    responses=ERROR_503,
+)
 def salud():
     clave = (
         "configurado" if config.modelo_configurado() else "sin clave"
@@ -64,7 +76,7 @@ def salud():
     response_model=ChatResponse,
     tags=["consultas"],
     summary="Consultar pruebas históricas y preparación de pruebas",
-    responses=ERROR_422,
+    responses=ERRORES_CHAT,
 )
 def consultar_chat(consulta: ChatRequest):
     """Responde consultas técnicas con citas verificables o guía de preparación (WIs)."""

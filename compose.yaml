@@ -9,6 +9,7 @@ services:
       ENTORNO: ${ENTORNO:-desarrollo}
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
+      RECUPERACION: ${RECUPERACION:-local}
     ports:
       - "8000:8000"
 

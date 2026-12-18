@@ -32,3 +32,8 @@ def modelo_pedido():
 def respaldo_permitido():
     """Solo activa el respaldo si alguien pone PERMITIR_RESPALDO=1."""
     return os.environ.get("PERMITIR_RESPALDO", "0") == "1"
+
+
+def recuperacion_pedida():
+    """Modo de recuperacion: 'local' (omision) o 'vectorstore' (ChromaDB)."""
+    return os.environ.get("RECUPERACION", "local")

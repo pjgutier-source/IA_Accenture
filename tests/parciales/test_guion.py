@@ -66,3 +66,22 @@ def test_tecnologia_ausente_falla():
     ok, evidencia = m.tecnologias("Usamos FastAPI y Redis.")
     assert not ok
     assert "Redis" in evidencia
+
+
+def test_demo_coincide_con_el_ensayo():
+    ok, evidencia = m.demo_coincide(TEXTO)
+    assert ok, evidencia
+
+
+def test_demo_con_un_paso_de_menos_falla():
+    sin_ultimo = TEXTO.replace("- PASO-7 Una falla honesta sin modelo\n", "")
+    ok, evidencia = m.demo_coincide(sin_ultimo)
+    assert not ok
+    assert "6 pasos" in evidencia
+
+
+def test_demo_con_titulo_cambiado_falla():
+    cambiado = TEXTO.replace("- PASO-1 Servicio vivo", "- PASO-1 Otra cosa")
+    ok, evidencia = m.demo_coincide(cambiado)
+    assert not ok
+    assert "PASO-1" in evidencia

@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY servicio/ servicio/
+COPY corpus_muestra/ corpus_muestra/
 
 RUN useradd --create-home --uid 10001 app \
     && mkdir -p /app/data/generated_reports \

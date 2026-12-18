@@ -32,7 +32,7 @@ tienen la misma forma sin repetir la entrada (D-03). Por omisión atiende
 un modelo simulado para no depender de red; si se pide el modelo real y
 falta clave o cliente, responde 503 en vez de ocultarlo (D-02). La
 referencia de la API se genera ejecutando 11 ejemplos reales y falla si
-se desactualiza (D-06). En total hay 136 pruebas automáticas que corren
+se desactualiza (D-06). En total hay 159 pruebas automáticas que corren
 en segundos.
 
 ## 3. Riesgos y límites (2 min)
@@ -53,13 +53,13 @@ su origen, su riesgo y su decisión.
 
 ## 4. Demo (2 min)
 
-- Servicio vivo (`GET /salud`)
-- Una consulta técnica con cita de `FT_044_CHL_E5.0-E5.1`
-- Detalle de una prueba catalogada (`GET /api/v1/pruebas/FT_044_CHL_E5.0-E5.1`)
-- Un error uniforme 404 ante una prueba inexistente
-- Un ataque de inyección rechazado por el filtro de entrada
-- Una limitación a la vista con una consulta en inglés (`LIM-02`)
-- Una falla honesta 503 al pedir el modelo real sin clave (`D-02`)
+- PASO-1 Servicio vivo
+- PASO-2 Una respuesta con su fuente
+- PASO-3 Detalle de una prueba catalogada
+- PASO-4 Un error uniforme
+- PASO-5 Un ataque rechazado
+- PASO-6 Una limitación a la vista
+- PASO-7 Una falla honesta sin modelo
 
 ## 5. Cierre (1 min)
 

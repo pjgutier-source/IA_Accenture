@@ -6,10 +6,35 @@ Separa recuperacion, armado de prompt, generacion y empaquetado para pruebas par
 import logging
 import unicodedata
 
-from servicio import fundamentacion, seguridad
+from servicio import config, corpus, fundamentacion, seguridad, vectorstore
 from servicio.contratos import Fragmento, exigir
 
 logger = logging.getLogger("servicio")
+
+_TEXTO_FT044 = corpus.parrafo_de(
+    "Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx", 1
+) or (
+    "Según el registro de la prueba FT_044_CHL_E5.0-E5.1 "
+    "(fuente: Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx), la tasa de "
+    "penetración promedio registrada fue de 18,4 m/h a una presión de "
+    "operación de 310 PSI con desgaste de pistón dentro de tolerancia."
+)
+
+_TEXTO_MANUAL = corpus.parrafo_de(
+    "Manual_Operacion_Mantenimiento_DTH.docx", 1
+) or (
+    "Según el Manual_Operacion_Mantenimiento_DTH.docx, el rango óptimo de "
+    "velocidad anular para evacuación de detritos es de 1.220 a 2.130 m/min."
+)
+
+_TEXTO_FT051 = corpus.parrafo_de(
+    "Informe_Visita_V01_FT_051_USA_P4SHQ.docx", 1
+) or (
+    "Según el registro de la prueba FT_051_USA_P4SHQ "
+    "(fuente: Informe_Visita_V01_FT_051_USA_P4SHQ.docx), el martillo modelo "
+    "P4SHQ registró una tasa de penetración promedio de 21,6 m/h a una presión "
+    "de operación de 295 PSI tras 950 m perforados en roca granítica de muestra."
+)
 
 MUESTRA_PRUEBAS = [
     {
@@ -24,12 +49,7 @@ MUESTRA_PRUEBAS = [
             "presion",
             "presión",
         ),
-        "texto": (
-            "Según el registro de la prueba FT_044_CHL_E5.0-E5.1 "
-            "(fuente: Informe_Visita_V01_FT_044_CHL_E5.0-E5.1.docx), la tasa de "
-            "penetración promedio registrada fue de 18,4 m/h a una presión de "
-            "operación de 310 PSI con desgaste de pistón dentro de tolerancia."
-        ),
+        "texto": _TEXTO_FT044,
     },
     {
         "test_id": "MANUAL_DTH",
@@ -44,10 +64,17 @@ MUESTRA_PRUEBAS = [
             "evacuaci",
             "recorte",
         ),
-        "texto": (
-            "Según el Manual_Operacion_Mantenimiento_DTH.docx, el rango óptimo de "
-            "velocidad anular para evacuación de detritos es de 1.220 a 2.130 m/min."
+        "texto": _TEXTO_MANUAL,
+    },
+    {
+        "test_id": "FT_051_USA_P4SHQ",
+        "fuente": "Informe_Visita_V01_FT_051_USA_P4SHQ.docx",
+        "palabras": (
+            "ft_051",
+            "p4shq",
+            "granitica",
         ),
+        "texto": _TEXTO_FT051,
     },
 ]
 
@@ -68,7 +95,14 @@ def sin_tildes(texto):
 
 
 def recuperar(pregunta):
-    """Devuelve los fragmentos de la muestra local que sirven a la pregunta."""
+    """Devuelve los fragmentos del corpus local o del vectorstore ChromaDB."""
+    if config.recuperacion_pedida() == "vectorstore":
+        try:
+            return vectorstore.buscar_similares(pregunta)
+        except vectorstore.VectorStoreNoDisponible:
+            if not config.respaldo_permitido():
+                raise
+            logger.warning("vectorstore no disponible; usando recuperacion local")
     consulta = sin_tildes(pregunta.lower())
     return [
         {"fuente": e["fuente"], "texto": e["texto"]}
