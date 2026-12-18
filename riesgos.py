@@ -141,16 +141,18 @@ RIESGOS = [
     },
     {
         "id": "R-09",
-        "riesgo": "La recuperacion por palabras confunde el sentido",
+        "riesgo": "La recuperacion por palabras confunde el sentido "
+        "o no halla sinonimos",
         "probabilidad": 3,
         "impacto": 2,
-        "mitigacion": "Ninguna por ahora: se declara en el README",
+        "mitigacion": "Ninguna por ahora: se declara en el README y "
+        "en docs/limitaciones.md",
         "evidencia": ["matriz_modelo:MP-08"],
         "estado": "aceptada",
         "residual": {"probabilidad": 3, "impacto": 2},
-        "limites": ["MP-08"],
-        "nota": "Distinguir el sentido exige recuperacion semantica "
-        "(ChromaDB); no cabe en esta version",
+        "limites": ["MP-08", "T-05", "T-06"],
+        "nota": "Distinguir el sentido y entender sinonimos exige "
+        "recuperacion semantica (ChromaDB); no cabe en esta version",
     },
 ]
 

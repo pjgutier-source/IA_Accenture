@@ -47,3 +47,9 @@ def test_tilde_como_signo_suelto_se_trata_como_tilde():
     suelta = "Cual fue la presio\u0301n de operacion?"
     unida = "Cual fue la presi\u00f3n de operacion?"
     assert recuperar(suelta) == recuperar(unida) != []
+
+
+def test_limitacion_lim_02_otro_idioma_y_sinonimos():
+    """Documenta lo que no hace: ver LIM-02 en docs/limitaciones.md."""
+    assert recuperar("penetration rate") == []
+    assert recuperar("Cual fue el rendimiento del martillo?") == []

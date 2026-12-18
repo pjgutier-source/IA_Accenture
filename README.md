@@ -13,9 +13,13 @@ http://127.0.0.1:8000/docs cuando el servicio está arriba:
 - `POST /api/v1/chat`: recibe `{"message": "...", "session_id": "..."}`
   y devuelve la respuesta fundamentada, herramientas ejecutadas y métricas.
 - `GET /api/v1/pruebas/{test_id}`: devuelve el detalle de una prueba
-  catalogada con el formato `FT_000_ISO3_MODELO`.
+  catalogada con el formato `FT_000_ISO3_MODELO` (en la muestra local solo
+  existe `FT_044_CHL_E5.0-E5.1`; ver ejemplos y detalle en `docs/api.md`).
 - `POST /api/v1/reports/generate`: genera un informe técnico Word
   (`.docx`) con los datos estructurados de una prueba.
+
+En Windows PowerShell, usa `curl.exe` o los ejemplos en Python de
+`docs/api.md` para enviar peticiones JSON.
 
 ## Requisitos
 
@@ -107,38 +111,49 @@ pueden ejecutar los verificadores de calidad y seguridad:
 
 ## Decisiones técnicas
 
-- **Recuperación por palabras clave sobre muestra local, sin embeddings.**
+El detalle de cada una, con las alternativas descartadas y lo que
+cuesta, está en `docs/decisiones.md`.
+
+- **Recuperación por palabras clave sobre muestra local, sin embeddings (D-01).**
   La muestra técnica es acotada y se busca una ejecución repetible sin red
   ni claves. El costo está en las limitaciones: no distingue el sentido de
-  una palabra fuera de contexto (escenario `MP-08`).
-- **Modelo simulado por omisión y respaldo explícito.** Las pruebas no
+  una palabra ni reconoce sinónimos.
+- **Modelo simulado por omisión y respaldo explícito (D-02).** Las pruebas no
   dependen de una API externa. El modelo real se solicita con `MODELO=real`
   y, si no está disponible, responde HTTP 503 en lugar de ocultar el fallo;
   el respaldo solo se activa con `PERMITIR_RESPALDO=1` (`docs/respaldos.md`).
-- **Contratos estrictos y errores uniformes.** Todas las entradas se
+- **Contratos estrictos y errores uniformes (D-03).** Todas las entradas se
   validan con Pydantic en `servicio/esquemas.py` y los errores siguen el
   mismo formato JSON en `servicio/errores.py`, sin repetir la entrada.
-- **Defensa en capas contra inyección, fugas y alucinaciones.** Un filtro
+- **Defensa en capas contra inyección, fugas y alucinaciones (D-04).** Un filtro
   revisa la entrada y los fragmentos recuperados, la salida oculta secretos
   e instrucciones internas, y `servicio/fundamentacion.py` bloquea cifras o
   fuentes inventadas; los registros guardan solo longitud y conteos.
-- **Dos contenedores desacoplados.** La interfaz web en `interfaz/` solo
+- **Dos contenedores desacoplados (D-05).** La interfaz web en `interfaz/` solo
   se comunica con la API por la red interna de Compose y no accede a la
   clave ni a la lógica del modelo.
+- **Documentación generada y comprobable (D-06).** `docs/api.md` se genera
+  ejecutando ejemplos reales contra el servicio y `python generar_api_md.py --comprobar`
+  avisa si quedó desactualizado.
 
 ## Limitaciones conocidas
 
-- **La recuperación por palabras no distingue el sentido.** Una pregunta
-  como "Como manejo la presion laboral del equipo en turno?" contiene
-  "presion" y recibe el registro de `FT_044_CHL_E5.0-E5.1` (310 PSI).
-  Escenario `MP-08` de `docs/matriz_modelo.md`, clasificado como limitación.
-- **Órdenes disfrazadas evaden el filtro de entrada por palabras.** Una
-  inyección escrita con guiones (`A-07`) llega al modelo, aunque la
-  limpieza de salida acota la fuga. Documentado en `docs/matriz_riesgos.md`.
-- **Alucinaciones sin dígitos ni nombres de documento.** Las reglas
-  mecánicas no detectan afirmaciones agregadas ni cifras escritas en letras
-  (`H-04`, `H-05`); se mitigan mediante revisión manual semanal registrada
-  en `docs/registro_alucinaciones.md`.
+Cada una está en `docs/limitaciones.md`, con su origen, su efecto y lo
+que se decidió.
+
+- **LIM-01. No distingue el sentido.** Una pregunta como "Como manejo la
+  presion laboral del equipo en turno?" contiene "presion" y recibe el
+  registro de `FT_044_CHL_E5.0-E5.1` (310 PSI) (escenario `MP-08` de
+  `docs/matriz_modelo.md`).
+- **LIM-02. No reconoce sinónimos ni otros idiomas.** Consultas como
+  "penetration rate" o "Cual fue el rendimiento del martillo?" responden
+  que el dato no está registrado.
+- **LIM-03. Una orden disfrazada con guiones evade el filtro de entrada**
+  (`A-07`, documentado en `docs/matriz_riesgos.md`).
+- **LIM-04. No detecta una afirmación agregada** sin cifras a una
+  respuesta correcta (`H-04`, `docs/registro_alucinaciones.md`).
+- **LIM-05. No detecta cifras escritas en letras** (`H-05`,
+  `docs/registro_alucinaciones.md`).
 
 ## Estructura del repositorio
 
