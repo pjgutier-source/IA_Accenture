@@ -1,0 +1,50 @@
+# Salida de `python verificar_gate3.py --con-docker`
+
+Repositorio: `https://github.com/pjgutier-source/IA_Accenture`  
+Commit de código verificado: `7a944a9` (`docs/gate3.md` actualizado en `eeaf8a5`)
+
+```text
+PASA  ficha -> 1 de 1
+PASA  decisiones -> 7 de 7
+PASA  frio -> 5 de 5
+PASA  demo -> 8 de 8
+PASA  respaldo -> 8 de 8
+PASA  mitigaciones -> 17 de 17
+PASA  ia -> 45 de 45
+PASA  servicio -> 8 de 8
+PASA  api_md -> 1 de 1
+PASA  dockerfile -> 7 de 7
+PASA  compose -> 7 de 7
+PASA  pytest -> 159 de 159
+PASA  matriz -> 6 de 6
+PASA  parciales -> 5 de 5
+PASA  riesgos -> 6 de 6
+PASA  secretos -> 5 de 5
+PASA  readme -> 8 de 8
+PASA  transferencia -> 6 de 6
+PASA  guion -> 9 de 9
+PASA  stack -> 7 de 7
+PASA  ejecucion -> 5 de 5
+PASA  registro -> 6 de 6
+
+C1 Problema, requerimientos y arquitectura  10.0 / 10
+C2 Funcionamiento end-to-end                25.0 / 25
+C3 Integracion IA, orquestacion y RAG       15.0 / 15
+C4 Backend FastAPI y Docker                 15.0 / 15
+C5 QA, pruebas y evaluacion de calidad      10.0 / 10
+C6 Seguridad, riesgos y trazabilidad        10.0 / 10
+C7 Documentacion tecnica                     5.0 / 5
+C8 Demo y defensa tecnica                   10.0 / 10
+
+Puntaje: 100.0 de 100 (umbral 60)
+Nota: 7.0 (escala 1 a 7; 60 puntos dan 4.0)
+PASA  NC-1 La solucion se ejecuta de punta a punta en el entorno
+      contenerizado
+PASA  NC-2 El servicio expone endpoints funcionales y validados
+PASA  NC-4 Sin credenciales ni datos reales en el repositorio ni en el
+      corpus
+EVALUA NC-3 -> Que la demostracion corra en vivo, en la defensa.
+EVALUA NC-4 -> Que los datos del corpus sean simulados.
+
+Resultado: APRUEBA (puntaje de al menos 60 y nada que falle)
+```
