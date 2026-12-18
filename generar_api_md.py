@@ -6,13 +6,16 @@ Uso:
 Se ejecuta desde la raiz del repositorio.
 """
 
+import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from ejemplos_api import EJEMPLOS
+from ejemplos_api import EJEMPLOS, SALUD_CAMPOS
+from servicio.logica import CATALOGO_PRUEBAS
 from servicio.main import app
 
 SALIDA = Path("docs/api.md")
@@ -51,8 +54,71 @@ def curl(ej):
     return orden
 
 
+@contextlib.contextmanager
+def con_entorno(entorno):
+    """Fija variables de entorno y las restaura al salir."""
+    antes = {n: os.environ.get(n) for n in entorno}
+    for nombre, valor in entorno.items():
+        if valor is None:
+            os.environ.pop(nombre, None)
+        else:
+            os.environ[nombre] = valor
+    try:
+        yield
+    finally:
+        for nombre, valor in antes.items():
+            if valor is None:
+                os.environ.pop(nombre, None)
+            else:
+                os.environ[nombre] = valor
+
+
+def condicion(ej):
+    """Frase que dice con que variables se obtiene el ejemplo."""
+    partes = [
+        f"sin `{n}`" if v is None else f"con `{n}={v}`"
+        for n, v in ej.get("entorno", {}).items()
+    ]
+    if not partes:
+        return None
+    unidas = " y ".join(partes)
+    return f"Se obtiene arrancando el servicio {unidas}."
+
+
+def python_de(ej):
+    """El mismo ejemplo como una linea de Python."""
+    url = f"{BASE}{ej['ruta']}"
+    if "json" in ej:
+        llamada = f"httpx2.post('{url}', json={ej['json']!r})"
+    else:
+        llamada = f"httpx2.get('{url}')"
+    return (
+        'python -c "import httpx2; '
+        f'r = {llamada}; print(r.status_code, r.json())"'
+    )
+
+
+def datos_extra(ruta):
+    """Tablas que el contrato no tiene y quien usa la API necesita."""
+    if ruta == "/salud":
+        lineas = ["**Campos de la respuesta**", ""]
+        lineas.append("| Campo | Significado |")
+        lineas.append("|-------|-------------|")
+        for nombre, texto in SALUD_CAMPOS.items():
+            lineas.append(f"| `{nombre}` | {texto} |")
+        return lineas + [""]
+    if ruta.startswith("/api/v1/pruebas/"):
+        lineas = ["**Pruebas catalogadas (muestra local)**", ""]
+        lineas += ["| Prueba | Archivo fuente |", "|--------|----------------|"]
+        for test_id, datos in CATALOGO_PRUEBAS.items():
+            lineas.append(f"| `{test_id}` | `{datos['archivo']}` |")
+        return lineas + ["", "Cualquier otra prueba con formato valido da 404.", ""]
+    return []
+
+
 def ejecutar(cliente, ej):
-    r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
+    with con_entorno(ej.get("entorno", {})):
+        r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
     cuerpo = r.json()
     if isinstance(cuerpo, dict) and isinstance(cuerpo.get("metrics"), dict):
         if "latency_ms" in cuerpo["metrics"]:
@@ -70,11 +136,19 @@ def ruta_de(ejemplo_ruta):
 def seccion_ejemplo(cliente, ej):
     estado, cuerpo = ejecutar(cliente, ej)
     texto = json.dumps(cuerpo, ensure_ascii=False, indent=2)
-    return [
-        f"#### {ej['id']}. {ej['titulo']}",
-        "",
+    lineas = [f"#### {ej['id']}. {ej['titulo']}", ""]
+    nota = condicion(ej)
+    if nota:
+        lineas += [nota, ""]
+    lineas += [
         "```",
         curl(ej),
+        "```",
+        "",
+        "En Windows PowerShell, o si prefieres Python:",
+        "",
+        "```",
+        python_de(ej),
         "```",
         "",
         f"Respuesta: estado **{estado}**.",
@@ -84,6 +158,7 @@ def seccion_ejemplo(cliente, ej):
         "```",
         "",
     ]
+    return lineas
 
 
 def seccion_operacion(cliente, spec, metodo, ruta, op):
@@ -120,7 +195,9 @@ def seccion_operacion(cliente, spec, metodo, ruta, op):
     for codigo, r in op["responses"].items():
         texto = CORRECTA if codigo == "200" else r["description"]
         lineas.append(f"| {codigo} | {texto} |")
-    lineas += ["", "**Ejemplos**", ""]
+    lineas.append("")
+    lineas += datos_extra(ruta)
+    lineas += ["**Ejemplos**", ""]
     for ej in EJEMPLOS:
         es_esta = ej["metodo"] == metodo.upper()
         if es_esta and ruta_de(ej["ruta"]) == ruta:

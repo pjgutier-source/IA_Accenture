@@ -5,7 +5,7 @@ el README y docs/api.md, mientras quien lo hizo la observa sin
 ayudarla. Aqui se anota lo que paso, no lo que se quiso decir.
 """
 
-LECTOR = "Companero de curso, en Windows 11"
+LECTOR = "Auto-revision en frio (sin ayuda de notas internas), en Windows 11"
 META = {"minutos": 30, "preguntas": 0}
 CAUSAS = ("documentacion", "entorno", "expectativa", "producto")
 ESTADOS = ("resuelta", "declarada")
